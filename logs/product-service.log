@@ -1,0 +1,3 @@
+[dotenv@17.2.1] injecting env (5) from .env -- tip: ⚙️  suppress all logs with { quiet: true }
+Product Service running on port 3002
+Products table created/verified

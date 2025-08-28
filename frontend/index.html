@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microservices Dashboard with AI</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .service-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .service-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.15);
+        }
+
+        .service-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .service-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .user-service .service-icon { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .product-service .service-icon { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .order-service .service-icon { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+        .ai-service .service-icon { background: linear-gradient(135deg, #a8edea, #fed6e3); }
+
+        .service-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-left: auto;
+            animation: pulse 2s infinite;
+        }
+
+        .status-online { background: #27ae60; }
+        .status-offline { background: #e74c3c; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .ai-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ecf0f1;
+            overflow-x: auto;
+            gap: 5px;
+        }
+
+        .ai-tab {
+            padding: 10px 15px;
+            cursor: pointer;
+            border-radius: 8px 8px 0 0;
+            background: #f8f9fa;
+            border: none;
+            font-size: 12px;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            color: #666;
+        }
+
+        .ai-tab.active {
+            background: linear-gradient(135deg, #a8edea, #fed6e3);
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .ai-tab-content {
+            display: none;
+        }
+
+        .ai-tab-content.active {
+            display: block;
+        }
+
+        .form-section {
+            margin: 20px 0;
+        }
+
+        .form-section h3 {
+            color: #34495e;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ecf0f1;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60, #229954);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .btn-ai {
+            background: linear-gradient(135deg, #a8edea, #fed6e3);
+            color: #2c3e50;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .data-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 2px solid #ecf0f1;
+            border-radius: 10px;
+            background: #f8f9fa;
+        }
+
+        .data-item {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .data-item:last-child {
+            border-bottom: none;
+        }
+
+        .data-item:hover {
+            background: #e9ecef;
+        }
+
+        .data-info {
+            flex: 1;
+        }
+
+        .data-info h4 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .data-info p {
+            color: #7f8c8d;
+            font-size: 13px;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            animation: slideIn 0.3s ease;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .ai-response {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #a8edea;
+            margin-top: 15px;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .ai-response.error {
+            border-left-color: #e74c3c;
+            background: #fdf2f2;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .stats-overview {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat-card.users { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .stat-card.products { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .stat-card.orders { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+        .stat-card.ai { background: linear-gradient(135deg, #a8edea, #fed6e3); }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .ai-service-card {
+            grid-column: span 2;
+        }
+
+        .chat-messages {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 2px solid #ecf0f1;
+            border-radius: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            margin-bottom: 10px;
+        }
+
+        .chat-message {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+
+        .chat-message.user {
+            background: #e3f2fd;
+            text-align: right;
+        }
+
+        .chat-message.ai {
+            background: #f1f8e9;
+        }
+
+        @media (max-width: 768px) {
+            .services-grid {
+                grid-template-columns: 1fr;
+            }
+            .ai-service-card {
+                grid-column: span 1;
+            }
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const Dashboard = () => {
+            // Static API configuration (hidden from user)
+            const apiConfig = {
+                host: window.location.hostname,
+                userPort: '3001',
+                productPort: '3002',
+                orderPort: '3003',
+                aiPort: '3004'
+            };
+
+            const [users, setUsers] = useState([]);
+            const [products, setProducts] = useState([]);
+            const [orders, setOrders] = useState([]);
+            const [serviceStatus, setServiceStatus] = useState({
+                users: false,
+                products: false,
+                orders: false,
+                ai: false
+            });
+            const [loading, setLoading] = useState({});
+            const [alerts, setAlerts] = useState([]);
+            const [formData, setFormData] = useState({
+                user: { name: '', email: '' },
+                product: { name: '', description: '', price: '', stock: '' },
+                order: { user_id: '', product_id: '', quantity: '' }
+            });
+
+            // Enhanced AI state
+            const [activeAiTab, setActiveAiTab] = useState('generate-text');
+            const [aiForm, setAiForm] = useState({
+                textPrompt: '',
+                maxTokens: 1000,
+                productName: '',
+                productFeatures: '',
+                productCategory: '',
+                targetAudience: '',
+                customerMessage: '',
+                moderationContent: '',
+                contentType: 'general',
+                reviewText: '',
+                productAnalysis: '',
+                emailSubject: '',
+                emailContent: '',
+                searchQuery: '',
+                translateText: '',
+                targetLanguage: 'spanish'
+            });
+            const [aiResponses, setAiResponses] = useState({});
+            const [chatMessages, setChatMessages] = useState([]);
+            const [aiRequests, setAiRequests] = useState(0);
+
+            const getServiceUrl = (service) => {
+                const portMap = {
+                    users: apiConfig.userPort,
+                    products: apiConfig.productPort,
+                    orders: apiConfig.orderPort,
+                    ai: apiConfig.aiPort
+                };
+                const protocol = window.location.protocol;
+                return `${protocol}//${apiConfig.host}:${portMap[service]}`;
+            };
+
+            const showAlert = (message, type = 'success') => {
+                const id = Date.now();
+                setAlerts(prev => [...prev, { id, message, type }]);
+                setTimeout(() => {
+                    setAlerts(prev => prev.filter(alert => alert.id !== id));
+                }, 5000);
+            };
+
+            const checkServiceHealth = async () => {
+                const services = ['users', 'products', 'orders', 'ai'];
+                for (const service of services) {
+                    try {
+                        const baseUrl = getServiceUrl(service);
+                        const response = await fetch(`${baseUrl}/health`, {
+                            method: 'GET',
+                            signal: AbortSignal.timeout(5000)
+                        });
+                        setServiceStatus(prev => ({ ...prev, [service]: response.ok }));
+                    } catch (error) {
+                        setServiceStatus(prev => ({ ...prev, [service]: false }));
+                    }
+                }
+            };
+
+            const fetchData = async () => {
+                try {
+                    const requests = [
+                        fetch(`${getServiceUrl('users')}/api/users`).catch(() => ({ ok: false })),
+                        fetch(`${getServiceUrl('products')}/api/products`).catch(() => ({ ok: false })),
+                        fetch(`${getServiceUrl('orders')}/api/orders`).catch(() => ({ ok: false }))
+                    ];
+
+                    const [usersRes, productsRes, ordersRes] = await Promise.all(requests);
+
+                    if (usersRes.ok) setUsers(await usersRes.json());
+                    if (productsRes.ok) setProducts(await productsRes.json());
+                    if (ordersRes.ok) setOrders(await ordersRes.json());
+                } catch (error) {
+                    console.error('Error fetching data:', error);
+                }
+            };
+
+            // Enhanced AI functions
+            const callAI = async (endpoint, data, responseKey, successMessage) => {
+                setLoading(prev => ({ ...prev, [responseKey]: true }));
+                try {
+                    const response = await fetch(`${getServiceUrl('ai')}/api/${endpoint}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+
+                    const result = await response.json();
+                    if (result.success) {
+                        setAiResponses(prev => ({ ...prev, [responseKey]: result.response || result.description || result }));
+                        setAiRequests(prev => prev + 1);
+                        showAlert(successMessage);
+                    } else {
+                        setAiResponses(prev => ({ ...prev, [responseKey]: `Error: ${result.error}` }));
+                        showAlert('AI request failed', 'error');
+                    }
+                } catch (error) {
+                    setAiResponses(prev => ({ ...prev, [responseKey]: `Network Error: ${error.message}` }));
+                    showAlert('Network error occurred', 'error');
+                } finally {
+                    setLoading(prev => ({ ...prev, [responseKey]: false }));
+                }
+            };
+
+            const generateText = () => {
+                if (!aiForm.textPrompt.trim()) {
+                    showAlert('Please enter a prompt', 'error');
+                    return;
+                }
+                callAI('generate-text', {
+                    prompt: aiForm.textPrompt,
+                    maxTokens: aiForm.maxTokens,
+                    temperature: 0.7
+                }, 'generateText', 'Text generated successfully!');
+            };
+
+            const generateProductDescription = () => {
+                if (!aiForm.productName.trim()) {
+                    showAlert('Please enter a product name', 'error');
+                    return;
+                }
+                callAI('generate-product-description', {
+                    productName: aiForm.productName,
+                    features: aiForm.productFeatures,
+                    category: aiForm.productCategory,
+                    targetAudience: aiForm.targetAudience
+                }, 'productDescription', 'Product description generated!');
+            };
+
+            const handleCustomerSupport = () => {
+                if (!aiForm.customerMessage.trim()) {
+                    showAlert('Please enter a customer message', 'error');
+                    return;
+                }
+
+                const newUserMessage = { type: 'user', message: aiForm.customerMessage };
+                setChatMessages(prev => [...prev, newUserMessage]);
+
+                callAI('customer-support', {
+                    message: aiForm.customerMessage,
+                    context: `Previous messages: ${chatMessages.slice(-3).map(m => `${m.type}: ${m.message}`).join('; ')}`
+                }, 'customerSupport', 'Support response generated!');
+
+                setAiForm(prev => ({ ...prev, customerMessage: '' }));
+            };
+
+            const moderateContent = () => {
+                if (!aiForm.moderationContent.trim()) {
+                    showAlert('Please enter content to moderate', 'error');
+                    return;
+                }
+                callAI('moderate-content', {
+                    content: aiForm.moderationContent,
+                    type: aiForm.contentType
+                }, 'moderation', 'Content moderated!');
+            };
+
+            // Additional AI functions for e-commerce
+            const analyzeProductReviews = () => {
+                if (!aiForm.reviewText.trim()) {
+                    showAlert('Please enter review text', 'error');
+                    return;
+                }
+                const prompt = `Analyze these product reviews and provide insights:
+
+Reviews: "${aiForm.reviewText}"
+
+Please provide:
+1. Overall sentiment (positive/negative/mixed)
+2. Key themes and common complaints/praises
+3. Suggestions for product improvements
+4. Summary rating prediction (1-5 stars)
+5. Main keywords customers use
+
+Format as a structured analysis.`;
+
+                callAI('generate-text', { prompt, maxTokens: 800 }, 'reviewAnalysis', 'Review analysis completed!');
+            };
+
+            const generateMarketingEmail = () => {
+                if (!aiForm.emailSubject.trim()) {
+                    showAlert('Please enter email subject', 'error');
+                    return;
+                }
+                const prompt = `Create a professional marketing email with the following details:
+
+Subject: ${aiForm.emailSubject}
+Additional context: ${aiForm.emailContent}
+
+Create an engaging email that includes:
+- Compelling subject line
+- Personalized greeting
+- Clear value proposition
+- Call-to-action
+- Professional closing
+
+Target audience: E-commerce customers
+Tone: Professional but friendly
+Length: 150-250 words`;
+
+                callAI('generate-text', { prompt, maxTokens: 600 }, 'marketingEmail', 'Marketing email generated!');
+            };
+
+            const generateSEOContent = () => {
+                if (!aiForm.searchQuery.trim()) {
+                    showAlert('Please enter keywords', 'error');
+                    return;
+                }
+                const prompt = `Create SEO-optimized content for e-commerce:
+
+Target Keywords: ${aiForm.searchQuery}
+
+Generate:
+1. Meta title (50-60 characters)
+2. Meta description (150-160 characters)
+3. H1 heading
+4. 3 H2 subheadings
+5. Brief content outline (200 words)
+6. Internal linking suggestions
+
+Focus on e-commerce best practices and user intent.`;
+
+                callAI('generate-text', { prompt, maxTokens: 800 }, 'seoContent', 'SEO content generated!');
+            };
+
+            const translateContent = () => {
+                if (!aiForm.translateText.trim()) {
+                    showAlert('Please enter text to translate', 'error');
+                    return;
+                }
+                const prompt = `Translate the following text to ${aiForm.targetLanguage}, maintaining the tone and context for e-commerce use:
+
+Original text: "${aiForm.translateText}"
+
+Provide:
+1. Accurate translation
+2. Cultural adaptation notes if needed
+3. Alternative phrasings for key terms
+
+Target language: ${aiForm.targetLanguage}`;
+
+                callAI('generate-text', { prompt, maxTokens: 500 }, 'translation', 'Translation completed!');
+            };
+
+            // CRUD functions (existing)
+            const createUser = async () => {
+                if (!formData.user.name || !formData.user.email) {
+                    showAlert('Please fill all user fields', 'error');
+                    return;
+                }
+                setLoading(prev => ({ ...prev, user: true }));
+                try {
+                    const response = await fetch(`${getServiceUrl('users')}/api/users`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(formData.user)
+                    });
+                    if (response.ok) {
+                        setFormData(prev => ({ ...prev, user: { name: '', email: '' } }));
+                        fetchData();
+                        showAlert('User created successfully!');
+                    } else {
+                        const error = await response.json();
+                        showAlert(error.error || 'Failed to create user', 'error');
+                    }
+                } catch (error) {
+                    showAlert('Network error: ' + error.message, 'error');
+                } finally {
+                    setLoading(prev => ({ ...prev, user: false }));
+                }
+            };
+
+            const createProduct = async () => {
+                if (!formData.product.name || !formData.product.price) {
+                    showAlert('Please fill required product fields', 'error');
+                    return;
+                }
+                setLoading(prev => ({ ...prev, product: true }));
+                try {
+                    const response = await fetch(`${getServiceUrl('products')}/api/products`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            ...formData.product,
+                            price: parseFloat(formData.product.price),
+                            stock: parseInt(formData.product.stock) || 0
+                        })
+                    });
+                    if (response.ok) {
+                        setFormData(prev => ({ ...prev, product: { name: '', description: '', price: '', stock: '' } }));
+                        fetchData();
+                        showAlert('Product created successfully!');
+                    } else {
+                        const error = await response.json();
+                        showAlert(error.error || 'Failed to create product', 'error');
+                    }
+                } catch (error) {
+                    showAlert('Network error: ' + error.message, 'error');
+                } finally {
+                    setLoading(prev => ({ ...prev, product: false }));
+                }
+            };
+
+            const createOrder = async () => {
+                if (!formData.order.user_id || !formData.order.product_id || !formData.order.quantity) {
+                    showAlert('Please fill all order fields', 'error');
+                    return;
+                }
+                setLoading(prev => ({ ...prev, order: true }));
+                try {
+                    const response = await fetch(`${getServiceUrl('orders')}/api/orders`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            user_id: parseInt(formData.order.user_id),
+                            product_id: parseInt(formData.order.product_id),
+                            quantity: parseInt(formData.order.quantity)
+                        })
+                    });
+                    if (response.ok) {
+                        setFormData(prev => ({ ...prev, order: { user_id: '', product_id: '', quantity: '' } }));
+                        fetchData();
+                        showAlert('Order created successfully!');
+                    } else {
+                        const error = await response.json();
+                        showAlert(error.error || 'Failed to create order', 'error');
+                    }
+                } catch (error) {
+                    showAlert('Network error: ' + error.message, 'error');
+                } finally {
+                    setLoading(prev => ({ ...prev, order: false }));
+                }
+            };
+
+            const deleteItem = async (type, id) => {
+                const serviceMap = { users: 'users', products: 'products', orders: 'orders' };
+                try {
+                    const response = await fetch(`${getServiceUrl(serviceMap[type])}/api/${type}/${id}`, {
+                        method: 'DELETE'
+                    });
+                    if (response.ok) {
+                        fetchData();
+                        showAlert(`${type.slice(0, -1)} deleted successfully!`);
+                    } else {
+                        showAlert(`Failed to delete ${type.slice(0, -1)}`, 'error');
+                    }
+                } catch (error) {
+                    showAlert('Network error: ' + error.message, 'error');
+                }
+            };
+
+            useEffect(() => {
+                checkServiceHealth();
+                fetchData();
+                const interval = setInterval(() => {
+                    checkServiceHealth();
+                    fetchData();
+                }, 10000);
+                return () => clearInterval(interval);
+            }, []);
+
+            // Update chat messages when customer support response is received
+            useEffect(() => {
+                if (aiResponses.customerSupport && !aiResponses.customerSupport.startsWith('Error')) {
+                    setChatMessages(prev => [...prev, { type: 'ai', message: aiResponses.customerSupport }]);
+                }
+            }, [aiResponses.customerSupport]);
+
+            const aiTabs = [
+                { id: 'generate-text', icon: 'fas fa-magic', label: 'Text Generation' },
+                { id: 'product-description', icon: 'fas fa-tags', label: 'Product Descriptions' },
+                { id: 'customer-support', icon: 'fas fa-headset', label: 'Customer Support' },
+                { id: 'content-moderation', icon: 'fas fa-shield-alt', label: 'Content Moderation' },
+                { id: 'review-analysis', icon: 'fas fa-star', label: 'Review Analysis' },
+                { id: 'marketing-email', icon: 'fas fa-envelope', label: 'Marketing Emails' },
+                { id: 'seo-content', icon: 'fas fa-search', label: 'SEO Content' },
+                { id: 'translation', icon: 'fas fa-language', label: 'Translation' }
+            ];
+
+            return (
+                <div className="dashboard">
+                    <div className="header">
+                        <h1><i className="fas fa-network-wired"></i> E-commerce Platform with AI Assistant</h1>
+                        <p>Complete microservices platform with advanced AI capabilities powered by Amazon Bedrock</p>
+                    </div>
+
+                    {alerts.map(alert => (
+                        <div key={alert.id} className={`alert alert-${alert.type}`}>
+                            {alert.message}
+                        </div>
+                    ))}
+
+                    <div className="stats-overview">
+                        <h2 style={{marginBottom: '20px', color: '#2c3e50'}}>
+                            <i className="fas fa-chart-bar"></i> System Overview
+                        </h2>
+                        <div className="stats-grid">
+                            <div className="stat-card users">
+                                <div className="stat-number">{users.length}</div>
+                                <div>Total Users</div>
+                            </div>
+                            <div className="stat-card products">
+                                <div className="stat-number">{products.length}</div>
+                                <div>Total Products</div>
+                            </div>
+                            <div className="stat-card orders">
+                                <div className="stat-number">{orders.length}</div>
+                                <div>Total Orders</div>
+                            </div>
+                            <div className="stat-card ai">
+                                <div className="stat-number">{aiRequests}</div>
+                                <div>AI Requests</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="services-grid">
+                        {/* User Service */}
+                        <div className="service-card user-service">
+                            <div className="service-header">
+                                <div className="service-icon">
+                                    <i className="fas fa-users"></i>
+                                </div>
+                                <div className="service-title">User Service</div>
+                                <div className={`status-indicator ${serviceStatus.users ? 'status-online' : 'status-offline'}`}></div>
+                            </div>
+
+                                                        <div className="form-section">
+                                <h3><i className="fas fa-plus"></i> Create New User</h3>
+                                <div className="form-group">
+                                    <input
+                                        type="text"
+                                        placeholder="Full Name"
+                                        value={formData.user.name}
+                                        onChange={(e) => setFormData(prev => ({
+                                            ...prev,
+                                            user: { ...prev.user, name: e.target.value }
+                                        }))}
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <input
+                                        type="email"
+                                        placeholder="Email Address"
+                                        value={formData.user.email}
+                                        onChange={(e) => setFormData(prev => ({
+                                            ...prev,
+                                            user: { ...prev.user, email: e.target.value }
+                                        }))}
+                                    />
+                                </div>
+                                <button
+                                    className="btn btn-primary"
+                                    onClick={createUser}
+                                    disabled={loading.user || !serviceStatus.users}
+                                >
+                                    {loading.user ? <span className="loading"></span> : <i className="fas fa-user-plus"></i>}
+                                    {loading.user ? ' Creating...' : ' Create User'}
+                                </button>
+                            </div>
+
+                            <div className="form-section">
+                                <h3><i className="fas fa-list"></i> All Users ({users.length})</h3>
+                                <div className="data-list">
+                                    {users.map(user => (
+                                        <div key={user.id} className="data-item">
+                                            <div className="data-info">
+                                                <h4>{user.name}</h4>
+                                                <p>{user.email} • ID: {user.id}</p>
+                                            </div>
+                                            <button
+                                                className="btn btn-danger"
+                                                onClick={() => deleteItem('users', user.id)}
+                                            >
+                                                <i className="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    ))}
+                                    {users.length === 0 && (
+                                        <div className="data-item">
+                                            <div className="data-info">
+                                                <p>No users found. Create your first user!</p>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Product Service */}
+                        <div className="service-card product-service">
+                            <div className="service-header">
+                                <div className="service-icon">
+                                    <i className="fas fa-box"></i>
+                                </div>
+                                <div className="service-title">Product Service</div>
+                                <div className={`status-indicator ${serviceStatus.products ? 'status-online' : 'status-offline'}`}></div>
+                            </div>
+
+                            <div className="form-section">
+                                <h3><i className="fas fa-plus"></i> Create New Product</h3>
+                                <div className="form-group">
+                                    <input
+                                        type="text"
+                                        placeholder="Product Name"
+                                        value={formData.product.name}
+                                        onChange={(e) => setFormData(prev => ({
+                                            ...prev,
+                                            product: { ...prev.product, name: e.target.value }
+                                        }))}
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <textarea
+                                        placeholder="Product Description"
+                                        value={formData.product.description}
+                                        onChange={(e) => setFormData(prev => ({
+                                            ...prev,
+                                            product: { ...prev.product, description: e.target.value }
+                                        }))}
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        placeholder="Price ($)"
+                                        value={formData.product.price}
+                                        onChange={(e) => setFormData(prev => ({
+                                            ...prev,
+                                            product: { ...prev.product, price: e.target.value }
+                                        }))}
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <input
+                                        type="number"
+                                        placeholder="Stock Quantity"
+                                        value={formData.product.stock}
+                                        onChange={(e) => setFormData(prev => ({
+                                            ...prev,
+                                            product: { ...prev.product, stock: e.target.value }
+                                        }))}
+                                    />
+                                </div>
+                                <button
+                                    className="btn btn-primary"
+                                    onClick={createProduct}
+                                    disabled={loading.product || !serviceStatus.products}
+                                >
+                                    {loading.product ? <span className="loading"></span> : <i className="fas fa-plus"></i>}
+                                    {loading.product ? ' Creating...' : ' Create Product'}
+                                </button>
+                            </div>
+
+                            <div className="form-section">
+                                <h3><i className="fas fa-list"></i> All Products ({products.length})</h3>
+                                <div className="data-list">
+                                    {products.map(product => (
+                                        <div key={product.id} className="data-item">
+                                            <div className="data-info">
+                                                <h4>{product.name}</h4>
+                                                <p>${product.price} • Stock: {product.stock} • ID: {product.id}</p>
+                                            </div>
+                                            <button
+                                                className="btn btn-danger"
+                                                onClick={() => deleteItem('products', product.id)}
+                                            >
+                                                <i className="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    ))}
+                                    {products.length === 0 && (
+                                        <div className="data-item">
+                                            <div className="data-info">
+                                                <p>No products found. Create your first product!</p>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Order Service */}
+                        <div className="service-card order-service">
+                            <div className="service-header">
+                                <div className="service-icon">
+                                    <i className="fas fa-shopping-cart"></i>
+                                </div>
+                                <div className="service-title">Order Service</div>
+                                <div className={`status-indicator ${serviceStatus.orders ? 'status-online' : 'status-offline'}`}></div>
+                            </div>
+
+                            <div className="form-section">
+                                <h3><i className="fas fa-plus"></i> Create New Order</h3>
+                                <div className="form-group">
+                                    <select
+                                        value={formData.order.user_id}
+                                        onChange={(e) => setFormData(prev => ({
+                                            ...prev,
+                                            order: { ...prev.order, user_id: e.target.value }
+                                        }))}
+                                    >
+                                        <option value="">Select User</option>
+                                        {users.map(user => (
+                                            <option key={user.id} value={user.id}>
+                                                {user.name} ({user.email})
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <select
+                                        value={formData.order.product_id}
+                                        onChange={(e) => setFormData(prev => ({
+                                            ...prev,
+                                            order: { ...prev.order, product_id: e.target.value }
+                                        }))}
+                                    >
+                                        <option value="">Select Product</option>
+                                        {products.map(product => (
+                                            <option key={product.id} value={product.id}>
+                                                {product.name} (${product.price})
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        placeholder="Quantity"
+                                        value={formData.order.quantity}
+                                        onChange={(e) => setFormData(prev => ({
+                                            ...prev,
+                                            order: { ...prev.order, quantity: e.target.value }
+                                        }))}
+                                    />
+                                </div>
+                                <button
+                                    className="btn btn-success"
+                                    onClick={createOrder}
+                                    disabled={loading.order || users.length === 0 || products.length === 0 || !serviceStatus.orders}
+                                >
+                                    {loading.order ? <span className="loading"></span> : <i className="fas fa-shopping-cart"></i>}
+                                    {loading.order ? ' Creating...' : ' Create Order'}
+                                </button>
+                                {(users.length === 0 || products.length === 0) && (
+                                    <p style={{marginTop: '10px', color: '#e74c3c', fontSize: '12px'}}>
+                                        Create users and products first to enable orders
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="form-section">
+                                <h3><i className="fas fa-list"></i> All Orders ({orders.length})</h3>
+                                <div className="data-list">
+                                    {orders.map(order => (
+                                        <div key={order.id} className="data-item" style={{flexDirection: 'column', alignItems: 'stretch'}}>
+                                            <div>
+                                                <h4>Order #{order.id}</h4>
+                                                <p><strong>User:</strong> {order.user?.name || 'Unknown'}</p>
+                                                <p><strong>Product:</strong> {order.product?.name || 'Unknown'}</p>
+                                                <p><strong>Quantity:</strong> {order.quantity} • <strong>Total:</strong> ${order.total_price} • <strong>Status:</strong> {order.status}</p>
+                                            </div>
+                                            <button
+                                                className="btn btn-danger"
+                                                onClick={() => deleteItem('orders', order.id)}
+                                                style={{alignSelf: 'flex-end', marginTop: '10px'}}
+                                            >
+                                                <i className="fas fa-trash"></i> Delete Order
+                                            </button>
+                                        </div>
+                                    ))}
+                                    {orders.length === 0 && (
+                                        <div className="data-item">
+                                            <div className="data-info">
+                                                <p>No orders found. Create your first order to see microservices working together!</p>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Enhanced AI Service */}
+                        <div className="service-card ai-service ai-service-card">
+                            <div className="service-header">
+                                <div className="service-icon">
+                                    <i className="fas fa-robot"></i>
+                                </div>
+                                <div className="service-title">AI Assistant (Amazon Bedrock)</div>
+                                <div className={`status-indicator ${serviceStatus.ai ? 'status-online' : 'status-offline'}`}></div>
+                            </div>
+
+                            {!serviceStatus.ai && (
+                                <div className="alert alert-error" style={{margin: '10px 0'}}>
+                                    AI Service is offline. Please ensure it's running with proper AWS credentials.
+                                </div>
+                            )}
+
+                            <div className="ai-tabs">
+                                {aiTabs.map(tab => (
+                                    <button
+                                        key={tab.id}
+                                        className={`ai-tab ${activeAiTab === tab.id ? 'active' : ''}`}
+                                        onClick={() => setActiveAiTab(tab.id)}
+                                    >
+                                        <i className={tab.icon}></i> {tab.label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Text Generation Tab */}
+                            <div className={`ai-tab-content ${activeAiTab === 'generate-text' ? 'active' : ''}`}>
+                                <div className="form-section">
+                                    <h3><i className="fas fa-magic"></i> AI Text Generation</h3>
+                                    <div className="form-group">
+                                        <textarea
+                                            placeholder="Enter your prompt (e.g., Write a welcome message for our website...)"
+                                            value={aiForm.textPrompt}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, textPrompt: e.target.value }))}
+                                            rows="3"
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <input
+                                            type="number"
+                                            placeholder="Max Tokens"
+                                            value={aiForm.maxTokens}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, maxTokens: parseInt(e.target.value) }))}
+                                            min="50"
+                                            max="4000"
+                                        />
+                                    </div>
+                                    <button
+                                        className="btn btn-ai"
+                                        onClick={generateText}
+                                        disabled={loading.generateText || !serviceStatus.ai}
+                                    >
+                                        {loading.generateText ? <span className="loading"></span> : <i className="fas fa-magic"></i>}
+                                        {loading.generateText ? ' Generating...' : ' Generate Text'}
+                                    </button>
+                                    {aiResponses.generateText && (
+                                        <div className={`ai-response ${aiResponses.generateText.startsWith('Error') || aiResponses.generateText.startsWith('Network') ? 'error' : ''}`}>
+                                            {aiResponses.generateText}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Product Description Tab */}
+                            <div className={`ai-tab-content ${activeAiTab === 'product-description' ? 'active' : ''}`}>
+                                <div className="form-section">
+                                    <h3><i className="fas fa-tags"></i> AI Product Description Generator</h3>
+                                    <div className="form-group">
+                                        <input
+                                            type="text"
+                                            placeholder="Product Name"
+                                            value={aiForm.productName}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, productName: e.target.value }))}
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <input
+                                            type="text"
+                                            placeholder="Product Category"
+                                            value={aiForm.productCategory}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, productCategory: e.target.value }))}
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <textarea
+                                            placeholder="Key Features (comma separated)"
+                                            value={aiForm.productFeatures}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, productFeatures: e.target.value }))}
+                                            rows="2"
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <input
+                                            type="text"
+                                            placeholder="Target Audience"
+                                            value={aiForm.targetAudience}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, targetAudience: e.target.value }))}
+                                        />
+                                    </div>
+                                    <button
+                                        className="btn btn-ai"
+                                        onClick={generateProductDescription}
+                                        disabled={loading.productDescription || !serviceStatus.ai}
+                                    >
+                                        {loading.productDescription ? <span className="loading"></span> : <i className="fas fa-tags"></i>}
+                                        {loading.productDescription ? ' Generating...' : ' Generate Description'}
+                                    </button>
+                                    {aiResponses.productDescription && (
+                                        <div className={`ai-response ${aiResponses.productDescription.startsWith('Error') ? 'error' : ''}`}>
+                                            {aiResponses.productDescription}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Customer Support Tab */}
+                            <div className={`ai-tab-content ${activeAiTab === 'customer-support' ? 'active' : ''}`}>
+                                <div className="form-section">
+                                    <h3><i className="fas fa-headset"></i> AI Customer Support Chat</h3>
+                                    <div className="chat-messages">
+                                        {chatMessages.map((msg, index) => (
+                                            <div key={index} className={`chat-message ${msg.type}`}>
+                                                <strong>{msg.type === 'user' ? 'Customer:' : 'AI Support:'}</strong> {msg.message}
+                                            </div>
+                                        ))}
+                                        {chatMessages.length === 0 && (
+                                            <p style={{color: '#666', fontStyle: 'italic'}}>Start a conversation with our AI support...</p>
+                                        )}
+                                    </div>
+                                    <div className="form-group">
+                                        <textarea
+                                            placeholder="Type your customer inquiry..."
+                                            value={aiForm.customerMessage}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, customerMessage: e.target.value }))}
+                                            rows="2"
+                                        />
+                                    </div>
+                                    <button
+                                        className="btn btn-ai"
+                                        onClick={handleCustomerSupport}
+                                        disabled={loading.customerSupport || !serviceStatus.ai}
+                                    >
+                                        {loading.customerSupport ? <span className="loading"></span> : <i className="fas fa-paper-plane"></i>}
+                                        {loading.customerSupport ? ' Processing...' : ' Send Message'}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Content Moderation Tab */}
+                            <div className={`ai-tab-content ${activeAiTab === 'content-moderation' ? 'active' : ''}`}>
+                                <div className="form-section">
+                                    <h3><i className="fas fa-shield-alt"></i> AI Content Moderation</h3>
+                                    <div className="form-group">
+                                        <select
+                                            value={aiForm.contentType}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, contentType: e.target.value }))}
+                                        >
+                                            <option value="general">General Content</option>
+                                            <option value="review">Product Review</option>
+                                            <option value="comment">User Comment</option>
+                                            <option value="message">User Message</option>
+                                        </select>
+                                    </div>
+                                    <div className="form-group">
+                                        <textarea
+                                            placeholder="Content to moderate..."
+                                            value={aiForm.moderationContent}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, moderationContent: e.target.value }))}
+                                            rows="3"
+                                        />
+                                    </div>
+                                    <button
+                                        className="btn btn-ai"
+                                        onClick={moderateContent}
+                                        disabled={loading.moderation || !serviceStatus.ai}
+                                    >
+                                        {loading.moderation ? <span className="loading"></span> : <i className="fas fa-shield-alt"></i>}
+                                        {loading.moderation ? ' Moderating...' : ' Moderate Content'}
+                                    </button>
+                                    {aiResponses.moderation && (
+                                        <div className={`ai-response ${aiResponses.moderation.startsWith('Error') ? 'error' : ''}`}>
+                                            {aiResponses.moderation}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Review Analysis Tab */}
+                            <div className={`ai-tab-content ${activeAiTab === 'review-analysis' ? 'active' : ''}`}>
+                                <div className="form-section">
+                                    <h3><i className="fas fa-star"></i> AI Review Analysis</h3>
+                                    <div className="form-group">
+                                        <textarea
+                                            placeholder="Paste customer reviews to analyze (separate multiple reviews with line breaks)..."
+                                            value={aiForm.reviewText}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, reviewText: e.target.value }))}
+                                            rows="4"
+                                        />
+                                    </div>
+                                    <button
+                                        className="btn btn-ai"
+                                        onClick={analyzeProductReviews}
+                                        disabled={loading.reviewAnalysis || !serviceStatus.ai}
+                                    >
+                                        {loading.reviewAnalysis ? <span className="loading"></span> : <i className="fas fa-chart-line"></i>}
+                                        {loading.reviewAnalysis ? ' Analyzing...' : ' Analyze Reviews'}
+                                    </button>
+                                    {aiResponses.reviewAnalysis && (
+                                        <div className={`ai-response ${aiResponses.reviewAnalysis.startsWith('Error') ? 'error' : ''}`}>
+                                            {aiResponses.reviewAnalysis}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Marketing Email Tab */}
+                            <div className={`ai-tab-content ${activeAiTab === 'marketing-email' ? 'active' : ''}`}>
+                                <div className="form-section">
+                                    <h3><i className="fas fa-envelope"></i> AI Marketing Email Generator</h3>
+                                    <div className="form-group">
+                                        <input
+                                            type="text"
+                                            placeholder="Email Subject/Campaign Theme"
+                                            value={aiForm.emailSubject}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, emailSubject: e.target.value }))}
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <textarea
+                                            placeholder="Additional context (product details, promotion info, target audience notes...)"
+                                            value={aiForm.emailContent}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, emailContent: e.target.value }))}
+                                            rows="3"
+                                        />
+                                    </div>
+                                    <button
+                                        className="btn btn-ai"
+                                        onClick={generateMarketingEmail}
+                                        disabled={loading.marketingEmail || !serviceStatus.ai}
+                                    >
+                                        {loading.marketingEmail ? <span className="loading"></span> : <i className="fas fa-envelope"></i>}
+                                        {loading.marketingEmail ? ' Creating...' : ' Generate Email'}
+                                    </button>
+                                    {aiResponses.marketingEmail && (
+                                        <div className={`ai-response ${aiResponses.marketingEmail.startsWith('Error') ? 'error' : ''}`}>
+                                            {aiResponses.marketingEmail}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* SEO Content Tab */}
+                            <div className={`ai-tab-content ${activeAiTab === 'seo-content' ? 'active' : ''}`}>
+                                <div className="form-section">
+                                    <h3><i className="fas fa-search"></i> AI SEO Content Generator</h3>
+                                    <div className="form-group">
+                                        <input
+                                            type="text"
+                                            placeholder="Target Keywords (comma separated)"
+                                            value={aiForm.searchQuery}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, searchQuery: e.target.value }))}
+                                        />
+                                    </div>
+                                    <button
+                                        className="btn btn-ai"
+                                        onClick={generateSEOContent}
+                                        disabled={loading.seoContent || !serviceStatus.ai}
+                                    >
+                                        {loading.seoContent ? <span className="loading"></span> : <i className="fas fa-search"></i>}
+                                        {loading.seoContent ? ' Generating...' : ' Generate SEO Content'}
+                                    </button>
+                                    {aiResponses.seoContent && (
+                                        <div className={`ai-response ${aiResponses.seoContent.startsWith('Error') ? 'error' : ''}`}>
+                                            {aiResponses.seoContent}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Translation Tab */}
+                            <div className={`ai-tab-content ${activeAiTab === 'translation' ? 'active' : ''}`}>
+                                <div className="form-section">
+                                    <h3><i className="fas fa-language"></i> AI Translation Service</h3>
+                                    <div className="form-group">
+                                        <select
+                                            value={aiForm.targetLanguage}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, targetLanguage: e.target.value }))}
+                                        >
+                                            <option value="spanish">Spanish</option>
+                                            <option value="french">French</option>
+                                            <option value="german">German</option>
+                                            <option value="italian">Italian</option>
+                                            <option value="portuguese">Portuguese</option>
+                                            <option value="chinese">Chinese</option>
+                                            <option value="japanese">Japanese</option>
+                                            <option value="korean">Korean</option>
+                                            <option value="arabic">Arabic</option>
+                                        </select>
+                                    </div>
+                                    <div className="form-group">
+                                        <textarea
+                                            placeholder="Text to translate..."
+                                            value={aiForm.translateText}
+                                            onChange={(e) => setAiForm(prev => ({ ...prev, translateText: e.target.value }))}
+                                            rows="3"
+                                        />
+                                    </div>
+                                    <button
+                                        className="btn btn-ai"
+                                        onClick={translateContent}
+                                        disabled={loading.translation || !serviceStatus.ai}
+                                    >
+                                        {loading.translation ? <span className="loading"></span> : <i className="fas fa-language"></i>}
+                                        {loading.translation ? ' Translating...' : ' Translate Text'}
+                                    </button>
+                                    {aiResponses.translation && (
+                                        <div className={`ai-response ${aiResponses.translation.startsWith('Error') ? 'error' : ''}`}>
+                                            {aiResponses.translation}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<Dashboard />, document.getElementById('root'));
+    </script>
+</body>
+</html>
