@@ -66,11 +66,13 @@ pool.on('error', (err) => {
   process.exit(-1);
 });
 
-// Create users table
+// Create users table with indexes
 async function createTable() {
   let client;
   try {
     client = await pool.connect();
+    
+    // Create table
     await client.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -79,7 +81,14 @@ async function createTable() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
-    console.log('Users table created/verified');
+    
+    // Create indexes for performance
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+      CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at);
+    `);
+    
+    console.log('Users table and indexes created/verified');
   } catch (err) {
     console.error('Error creating table:', err);
     throw err;
@@ -168,10 +177,15 @@ app.post('/api/users', async (req, res) => {
       return res.status(400).json({ error: 'Name and email are required' });
     }
 
-    // Basic email validation
+    // Enhanced email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       return res.status(400).json({ error: 'Invalid email format' });
+    }
+
+    // Validate name length
+    if (name.trim().length < 2) {
+      return res.status(400).json({ error: 'Name must be at least 2 characters long' });
     }
 
     client = await pool.connect();
@@ -211,6 +225,10 @@ app.put('/api/users/:id', async (req, res) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       return res.status(400).json({ error: 'Invalid email format' });
+    }
+
+    if (name.trim().length < 2) {
+      return res.status(400).json({ error: 'Name must be at least 2 characters long' });
     }
 
     client = await pool.connect();

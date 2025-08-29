@@ -9,15 +9,26 @@ const app = express();
 // Dynamic configuration from environment variables
 const port = process.env.ORDER_SERVICE_PORT || 3003;
 const dbHost = process.env.DB_HOST || 'localhost';
-const dbPort = process.env.ORDER_DB_PORT || 5434;
+const dbPort = process.env.ORDER_DB_PORT || 5432;
 const serviceHost = process.env.SERVICE_HOST || '0.0.0.0';
 const apiHost = process.env.API_HOST || 'localhost';
 
-// Service URLs - now dynamic
+// Service URLs - Docker-aware configuration
 const USER_SERVICE_PORT = process.env.USER_SERVICE_PORT || 3001;
 const PRODUCT_SERVICE_PORT = process.env.PRODUCT_SERVICE_PORT || 3002;
-const USER_SERVICE_URL = `http://${apiHost}:${USER_SERVICE_PORT}`;
-const PRODUCT_SERVICE_URL = `http://${apiHost}:${PRODUCT_SERVICE_PORT}`;
+
+// In Docker, use service names; locally use localhost
+const isDocker = process.env.NODE_ENV === 'production' || process.env.DOCKER_ENV === 'true';
+const USER_SERVICE_URL = isDocker 
+  ? `http://user-service:${USER_SERVICE_PORT}`
+  : `http://${apiHost}:${USER_SERVICE_PORT}`;
+const PRODUCT_SERVICE_URL = isDocker
+  ? `http://product-service:${PRODUCT_SERVICE_PORT}`
+  : `http://${apiHost}:${PRODUCT_SERVICE_PORT}`;
+
+console.log(`Docker mode: ${isDocker}`);
+console.log(`User Service URL: ${USER_SERVICE_URL}`);
+console.log(`Product Service URL: ${PRODUCT_SERVICE_URL}`);
 
 // CORS configuration
 const corsOptions = {
@@ -70,23 +81,34 @@ pool.on('error', (err) => {
   process.exit(-1);
 });
 
-// Create orders table
+// Create orders table with indexes
 async function createTable() {
   let client;
   try {
     client = await pool.connect();
+    
+    // Create table
     await client.query(`
       CREATE TABLE IF NOT EXISTS orders (
         id SERIAL PRIMARY KEY,
         user_id INTEGER NOT NULL,
         product_id INTEGER NOT NULL,
-        quantity INTEGER NOT NULL,
-        total_price DECIMAL(10,2) NOT NULL,
+        quantity INTEGER NOT NULL CHECK (quantity > 0),
+        total_price DECIMAL(10,2) NOT NULL CHECK (total_price >= 0),
         status VARCHAR(50) DEFAULT 'pending',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
-    console.log('Orders table created/verified');
+    
+    // Create indexes for performance
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders(user_id);
+      CREATE INDEX IF NOT EXISTS idx_orders_product_id ON orders(product_id);
+      CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+      CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at);
+    `);
+    
+    console.log('Orders table and indexes created/verified');
   } catch (err) {
     console.error('Error creating table:', err);
     throw err;
@@ -129,6 +151,23 @@ async function verifyUser(userId) {
 // Helper function to verify product exists and get details
 async function verifyProduct(productId) {
   return await callExternalService(`${PRODUCT_SERVICE_URL}/api/products/${productId}`);
+}
+
+// Helper function to update product stock
+async function updateProductStock(productId, quantity) {
+  try {
+    const response = await axios.put(`${PRODUCT_SERVICE_URL}/api/products/${productId}/stock`, 
+      { quantity }, 
+      { 
+        timeout: 5000,
+        headers: { 'Content-Type': 'application/json' }
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error(`Error updating stock for product ${productId}:`, error.message);
+    return null;
+  }
 }
 
 // Health check endpoint with service connectivity check
@@ -243,7 +282,42 @@ app.get('/api/orders/:id', async (req, res) => {
   }
 });
 
-// POST create order
+// GET orders by user ID
+app.get('/api/orders/user/:userId', async (req, res) => {
+  let client;
+  try {
+    const { userId } = req.params;
+    
+    if (isNaN(userId)) {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
+    
+    client = await pool.connect();
+    const result = await client.query('SELECT * FROM orders WHERE user_id = $1 ORDER BY created_at DESC', [userId]);
+
+    const enrichedOrders = await Promise.all(result.rows.map(async (order) => {
+      const [user, product] = await Promise.all([
+        verifyUser(order.user_id),
+        verifyProduct(order.product_id)
+      ]);
+
+      return {
+        ...order,
+        user: user || { id: order.user_id, name: 'Unknown User', email: 'N/A' },
+        product: product || { id: order.product_id, name: 'Unknown Product', price: 0 }
+      };
+    }));
+
+    res.json(enrichedOrders);
+  } catch (err) {
+    console.error('Error fetching user orders:', err);
+    res.status(500).json({ error: 'Internal server error', message: err.message });
+  } finally {
+    if (client) client.release();
+  }
+});
+
+// POST create order with stock management
 app.post('/api/orders', async (req, res) => {
   let client;
   try {
@@ -278,15 +352,39 @@ app.post('/api/orders', async (req, res) => {
     const total_price = parseFloat(product.price) * quantity;
 
     client = await pool.connect();
-    const result = await client.query(
-      'INSERT INTO orders (user_id, product_id, quantity, total_price) VALUES ($1, $2, $3, $4) RETURNING *',
-      [user_id, product_id, quantity, total_price]
-    );
+    
+    // Begin transaction
+    await client.query('BEGIN');
+    
+    try {
+      // Create order
+      const orderResult = await client.query(
+        'INSERT INTO orders (user_id, product_id, quantity, total_price) VALUES ($1, $2, $3, $4) RETURNING *',
+        [user_id, product_id, quantity, total_price]
+      );
 
-    // TODO: In a real system, you would also update product stock here
-    // This would require a transaction and possibly a distributed transaction pattern
+      // Update product stock
+      const stockUpdate = await updateProductStock(product_id, quantity);
+      if (!stockUpdate) {
+        // Rollback transaction if stock update fails
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'Failed to update product stock' });
+      }
 
-    res.status(201).json(result.rows[0]);
+      // Commit transaction
+      await client.query('COMMIT');
+
+      const newOrder = {
+        ...orderResult.rows[0],
+        user,
+        product: { ...product, stock: stockUpdate.product.stock }
+      };
+
+      res.status(201).json(newOrder);
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    }
   } catch (err) {
     console.error('Error creating order:', err);
     res.status(500).json({ error: 'Internal server error', message: err.message });
@@ -378,6 +476,7 @@ app.use('*', (req, res) => {
       'GET /health',
       'GET /api/orders',
       'GET /api/orders/:id',
+      'GET /api/orders/user/:userId',
       'POST /api/orders',
       'PUT /api/orders/:id',
       'DELETE /api/orders/:id'
